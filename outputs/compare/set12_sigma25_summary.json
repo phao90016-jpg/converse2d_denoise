@@ -1,0 +1,15 @@
+{
+  "dataset": "set12",
+  "sigma": 25,
+  "images": 12,
+  "params_dncnn": 555137,
+  "params_converse": 796353,
+  "avg_psnr_noisy": 20.3688,
+  "avg_psnr_dncnn": 30.4316,
+  "avg_psnr_converse": 30.6986,
+  "avg_ssim_dncnn": 0.8617,
+  "avg_ssim_converse": 0.8683,
+  "avg_ms_dncnn": 48.05,
+  "avg_ms_converse": 3666.14,
+  "device": "cuda"
+}

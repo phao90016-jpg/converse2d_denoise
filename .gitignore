@@ -1,0 +1,25 @@
+# ---- 本地克隆，不入库 ----
+# 这两个目录是"数据来源/权重来源"，内容可从官方源重新获取：
+#   数据已提取到 data/denoise/（Set12 + BSD68），复现不依赖 data/FFDNet
+#   DnCNN 只需 2.2MB 权重，其余 165MB 是 MATLAB 训练代码与无关图集
+data/FFDNet/
+repo/DnCNN/*
+!repo/DnCNN/model_zoo/
+repo/DnCNN/model_zoo/*
+!repo/DnCNN/model_zoo/dncnn_25.pth
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# ---- 编辑器 / 系统 ----
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# ---- 临时文件 ----
+*.tmp
+~$*

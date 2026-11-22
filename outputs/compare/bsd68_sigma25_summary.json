@@ -1,0 +1,15 @@
+{
+  "dataset": "bsd68",
+  "sigma": 25,
+  "images": 68,
+  "params_dncnn": 555137,
+  "params_converse": 796353,
+  "avg_psnr_noisy": 20.498,
+  "avg_psnr_dncnn": 29.2331,
+  "avg_psnr_converse": 29.3634,
+  "avg_ssim_dncnn": 0.8279,
+  "avg_ssim_converse": 0.833,
+  "avg_ms_dncnn": 47.93,
+  "avg_ms_converse": 8917.26,
+  "device": "cuda"
+}

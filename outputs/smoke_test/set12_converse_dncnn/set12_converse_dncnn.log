@@ -1,0 +1,21 @@
+26-11-21 16:51:45.718 : Model path: model_zoo\converse_dncnn.pth
+26-11-21 16:51:45.719 : Params number: 796353
+26-11-21 16:51:45.719 : model_name:converse_dncnn, image sigma:25
+26-11-21 16:51:45.719 : C:\Users\彭浩\Desktop\workspace\智能计算系统\data\denoise\set12
+26-11-21 16:52:36.898 : Model path: model_zoo\converse_dncnn.pth
+26-11-21 16:52:36.899 : Params number: 796353
+26-11-21 16:52:36.899 : model_name:converse_dncnn, image sigma:25
+26-11-21 16:52:36.899 : C:\Users\彭浩\Desktop\workspace\智能计算系统\data\denoise\set12
+26-11-21 16:52:39.058 : 01.png - PSNR: 30.44 dB; SSIM: 0.8806.
+26-11-21 16:52:40.673 : 02.png - PSNR: 33.60 dB; SSIM: 0.8654.
+26-11-21 16:52:41.838 : 03.png - PSNR: 31.09 dB; SSIM: 0.8838.
+26-11-21 16:52:43.162 : 04.png - PSNR: 29.58 dB; SSIM: 0.8705.
+26-11-21 16:52:44.644 : 05.png - PSNR: 30.55 dB; SSIM: 0.9253.
+26-11-21 16:52:46.110 : 06.png - PSNR: 29.27 dB; SSIM: 0.8734.
+26-11-21 16:52:47.304 : 07.png - PSNR: 29.58 dB; SSIM: 0.8644.
+26-11-21 16:52:54.092 : 08.png - PSNR: 32.80 dB; SSIM: 0.8786.
+26-11-21 16:53:00.057 : 09.png - PSNR: 30.41 dB; SSIM: 0.8907.
+26-11-21 16:53:05.309 : 10.png - PSNR: 30.45 dB; SSIM: 0.8198.
+26-11-21 16:53:10.660 : 11.png - PSNR: 30.19 dB; SSIM: 0.8257.
+26-11-21 16:53:15.850 : 12.png - PSNR: 30.42 dB; SSIM: 0.8419.
+26-11-21 16:53:15.860 : Average PSNR/SSIM(RGB) - set12_converse_dncnn - PSNR: 30.70 dB; SSIM: 0.8683
