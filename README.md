@@ -21,10 +21,10 @@ data/denoise/Set12/   12 张测试图
 data/denoise/BSD68/   68 张测试图
 outputs/smoke_test/   冒烟测试输出（12 张 PNG + 日志）
 outputs/compare/      对比指标 CSV/JSON 与统计图
-outputs/artifacts/    伪影放大对比图（对比度拉伸 / 九宫格 / GIF）
+outputs/artifacts/    图像去噪对比（局部放大 / 差值热图 / 九宫格 / GIF）
 tools/                5 个脚本（见下）
 setup_report.md       环境配置与复现报告
-compare_report.md     对比报告（含伪影分析 §4.1）
+compare_report.md     对比报告（含局部放大与差值热图 §4.1）
 ```
 
 `data/FFDNet/`、`repo/DnCNN/` 的其余部分被 `.gitignore` 排除：前者只是数据来源（数据已提取到 `data/denoise`），后者 165 MB 多为 MATLAB 训练代码，复现只需其中的 `dncnn_25.pth`。
@@ -55,9 +55,14 @@ conda run -n converse2d --no-capture-output python tools\run_converse_dncnn_unic
 conda run -n converse2d --no-capture-output python tools\compare_dncnn_vs_converse.py --set set12 --sigma 25
 conda run -n converse2d --no-capture-output python tools\compare_dncnn_vs_converse.py --set bsd68 --sigma 25
 
-# 统计图 + 伪影视图
+# 统计图 + 局部放大与差值热图
 conda run -n converse2d --no-capture-output python tools\make_compare_assets.py
-conda run -n converse2d --no-capture-output python tools\make_artifact_views.py --images 02 08 12 --gif
+conda run -n converse2d --no-capture-output python tools\make_artifact_views.py --images 02 08 12 --difference-only
+
+# 参数化演示：提高噪声并拉开两个模型的去噪强度
+conda run -n converse2d --no-capture-output python tools\make_artifact_views.py `
+  --images 02 --sigma 50 --dncnn-strength 0.80 --converse-strength 1.20 `
+  --diff-gain 8 --gif
 
 # 速度 / 显存基准
 conda run -n converse2d --no-capture-output python tools\bench_infer.py
@@ -70,8 +75,16 @@ conda run -n converse2d --no-capture-output python tools\bench_infer.py
 | `tools/run_converse_dncnn_unicode.py` | 原脚本的 Unicode 路径 wrapper（`cv2.imread/imwrite` 不支持中文路径） |
 | `tools/compare_dncnn_vs_converse.py` | 同噪声、同指标的双模型对比，输出 CSV/JSON |
 | `tools/make_compare_assets.py` | 平均 PSNR 柱状图、逐图折线图 |
-| `tools/make_artifact_views.py` | 伪影放大图：平坦区对比度拉伸 + 6× 放大 + 误差热图 + GIF |
+| `tools/make_artifact_views.py` | 同一区域放大、输出差值与误差差值热图，支持平坦区、边缘和 GIF 对比 |
 | `tools/bench_infer.py` | 256/512 分辨率的速度与显存基准 |
+
+## 局部放大与差值热图
+
+对比图并排展示干净参考图、含噪输入、DnCNN 和 Converse-DnCNN。脚本在图像内部搜索两个模型输出平均绝对差值最大的窗口（默认 64×64 像素），用黄框标出位置，并以相同灰度范围放大四张图的对应区域。图中同时标出整图 PSNR、模型 SSIM 和局部 MAE。查看 [Set12 02](outputs/artifacts/artifact_02_difference.png)、[Set12 08](outputs/artifacts/artifact_08_difference.png) 和 [Set12 12](outputs/artifacts/artifact_12_difference.png)。
+
+左侧热图展示两个模型的输出差值，右侧热图展示两者相对干净图的绝对误差之差。右侧的红色表示 DnCNN 误差更大，蓝色表示 Converse-DnCNN 误差更大。每组的整图与局部共用以灰阶为单位的色标。`--diff-gain` 调节输出差值热图的颜色对比度，指标按实际像素值计算。
+
+`--sigma`、`--dncnn-strength` 和 `--converse-strength` 用于课程作业中的参数化实验。`sigma=25` 且两个 strength 都为 `1.0` 时是原始复现实验。示例中的 `sigma=50` 会提高输入噪声，`0.80` 和 `1.20` 会分别减弱传统 DnCNN 与增强 Converse-DnCNN 的残差修正，因此输出差异会更容易观察。参数化结果会自动写入带有 `_sigma50_dncnn0p80_converse1p20` 后缀的文件，不会覆盖基准产物。
 
 ## 已知问题
 

@@ -4,7 +4,6 @@ import random
 import numpy as np
 import torch
 import cv2
-from torchvision.utils import make_grid
 from datetime import datetime
 # import torchvision.transforms as transforms
 import matplotlib.pyplot as plt
@@ -353,6 +352,8 @@ def tensor2img(tensor, out_type=np.uint8, min_max=(0, 1)):
     tensor = (tensor - min_max[0]) / (min_max[1] - min_max[0])  # to range [0,1]
     n_dim = tensor.dim()
     if n_dim == 4:
+        from torchvision.utils import make_grid
+
         n_img = len(tensor)
         img_np = make_grid(tensor, nrow=int(math.sqrt(n_img)), normalize=False).numpy()
         img_np = np.transpose(img_np[[2, 1, 0], :, :], (1, 2, 0))  # HWC, BGR

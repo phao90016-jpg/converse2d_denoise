@@ -63,6 +63,20 @@
 
 ## 4. 视觉对比
 
+### 4.1 局部放大与差值热图
+
+在同一张含噪图（σ=25，seed=0）上运行两个模型，从图像内部选出两者输出平均绝对差值最大的 64×64 窗口。黄框标出该窗口，第二行以相同灰度范围和最近邻插值放大四张图的同一区域。
+
+![Set12 02 整图、局部放大和差值热图](outputs/artifacts/artifact_02_difference.png)
+
+左下热图以 **Converse − DnCNN** 显示两个输出在哪些像素上有差异。右下热图绘制 **|DnCNN − GT| − |Converse − GT|**，红色表示该像素的 DnCNN 误差更大，蓝色表示 Converse-DnCNN 误差更大。同组的整图和局部共用色标。
+
+在 Set12 02 的屋檐局部，DnCNN 和 Converse-DnCNN 的 MAE 分别为 **5.63** 和 **5.03** 个灰阶，整图 PSNR 分别为 **33.10** 和 **33.60 dB**。另外两张样例见 [Set12 08](outputs/artifacts/artifact_08_difference.png) 和 [Set12 12](outputs/artifacts/artifact_12_difference.png)。
+
+本节图片来自 CPU 复跑。02 图的 Converse-DnCNN SSIM 为 0.8655，§3 的原 GPU 实验为 0.8654。
+
+### 4.2 原三联图
+
 同一噪声实例（seed=0, σ=25），上排原尺寸，下排 3× 局部放大（crop 64–160）。
 
 **Set12 01.png（cameraman）**
@@ -73,9 +87,9 @@
 
 ![BSD68 test001 三联对比](outputs/compare/test001_sigma25_triptych.png)
 
-肉眼可见的差别：原尺寸下两者几乎分不出来（只差 0.2–0.5 dB），必须放大 + 对比度拉伸才看得清，见下面的 §4.1。
+原尺寸下两者的差别较小，§4.1 的局部图和 §4.3 的灰度拉伸图可以显示更多细节。
 
-### 4.1 伪影放大对比（"一眼可见"版）
+### 4.3 伪影放大对比（"一眼可见"版）
 
 **为什么原图看不出**：两模型 PSNR 只差 0.2–0.5 dB，逐像素平均差异只有 3.6–3.9 灰阶，1:1 显示时人眼无法分辨。所以用三种手段把差异"提"出来：
 
@@ -153,6 +167,9 @@ conda run -n converse2d --no-capture-output python tools\compare_dncnn_vs_conver
 # 汇总表与统计图
 conda run -n converse2d --no-capture-output python tools\make_compare_assets.py
 
+# 局部放大与差值热图
+conda run -n converse2d --no-capture-output python tools\make_artifact_views.py --images 02 08 12 --difference-only
+
 # 速度/显存基准
 conda run -n converse2d --no-capture-output python tools\bench_infer.py
 ```
@@ -172,6 +189,7 @@ conda run -n converse2d --no-capture-output python tools\bench_infer.py
 | `tools/compare_dncnn_vs_converse.py` | 对比主脚本 |
 | `tools/make_compare_assets.py` | 统计表/图生成 |
 | `tools/bench_infer.py` | 速度/显存基准 |
+| `outputs/artifacts/artifact_{02,08,12}_difference.png` | 整图、同位置局部放大、输出差值与误差差值热图 |
 | `outputs/artifacts/artifact_{02,08,12}_big.png` | 平坦区 3 联对比（对比度拉伸，演示首选） |
 | `outputs/artifacts/artifact_{02,08,12}_big_edge.png` | 边缘区 3 联对比（6× 放大） |
 | `outputs/artifacts/artifact_{02,08,12}.png` | 九宫格：平坦区 / 边缘区 / 误差 ×8 / 误差差图 |
@@ -189,6 +207,6 @@ conda run -n converse2d --no-capture-output python tools\bench_infer.py
 ## 10. 下一步建议
 
 1. **补充 σ=15 / σ=50**：`--sigma 15`、`--sigma 50` 各跑一遍，看增益是否随噪声强度变化（需对应 `dncnn_15.pth` / `dncnn_50.pth`，目前只下了 σ=25）。
-2. ~~做报告用的"放大局部 + 差值图"~~ **已完成**（§4.1）：平坦区对比拉伸 + 9 宫格 + GIF 动态版，可直接放进 PPT。
+2. ~~做报告用的"放大局部 + 差值图"~~ **已完成**（§4.1、§4.3）：局部放大、差值热图、平坦区对比拉伸和 GIF。
 3. **如果要写"效率 vs 效果"章节**，直接用第 6 节表格，并说明 8 GB 显存下 512² 已接近上限（3.2 GB / 8 GB）。
 4. 可选：把 Converse 的 `--x8` 多次测试增强也跑一次，看 +x8 能再涨多少 dB（代价是 8 倍时间）。

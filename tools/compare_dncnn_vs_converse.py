@@ -82,7 +82,7 @@ def build_converse():
 
 
 @torch.no_grad()
-def run_model(model, img_float01, device):
+def run_model(model, img_float01, device, strength=1.0):
     # feed the *unquantized* noisy image, exactly like the official scripts do
     x = torch.from_numpy(np.ascontiguousarray(img_float01, dtype=np.float32))[None, None].to(device)
     t0 = time.perf_counter()
@@ -90,8 +90,22 @@ def run_model(model, img_float01, device):
     if device.type == "cuda":
         torch.cuda.synchronize()
     dt = (time.perf_counter() - t0) * 1000.0
+    if strength != 1.0:
+        # Scale the learned correction around the noisy input. This is an
+        # optional ablation parameter for visual demonstrations. With the
+        # default value 1.0, the original model output is preserved exactly.
+        y = x + strength * (y - x)
     y = torch.clamp(y, 0.0, 1.0)[0, 0].float().cpu().numpy()
     return (y * 255.0).round().astype(np.uint8), dt
+
+
+def experiment_suffix(dncnn_strength, converse_strength):
+    """Create a stable filename suffix for non-default output strengths."""
+    if dncnn_strength == 1.0 and converse_strength == 1.0:
+        return ""
+    dn = "{:.2f}".format(dncnn_strength).replace(".", "p")
+    cv = "{:.2f}".format(converse_strength).replace(".", "p")
+    return "_dncnn{}_converse{}".format(dn, cv)
 
 
 # --------------------------------------------------------------------------
@@ -131,6 +145,10 @@ def main():
     ap.add_argument("--converse-weight", default=os.path.join(REPO_CONVERSE, "model_zoo", "converse_dncnn.pth"))
     ap.add_argument("--figures", type=int, default=2, help="how many triptych figures to render")
     ap.add_argument("--fig-crop", type=int, nargs=2, default=[64, 160])
+    ap.add_argument("--dncnn-strength", type=float, default=1.0,
+                    help="scale DnCNN's learned correction around the noisy input")
+    ap.add_argument("--converse-strength", type=float, default=1.0,
+                    help="scale Converse-DnCNN's learned correction around the noisy input")
     args = ap.parse_args()
 
     os.makedirs(args.out, exist_ok=True)
@@ -160,8 +178,8 @@ def main():
         img_noisy_f = img_H.astype(np.float32) / 255.0 + np.random.normal(0, args.sigma / 255.0, img_H.shape)
         img_noisy_u8 = np.clip(img_noisy_f * 255.0, 0, 255).round().astype(np.uint8)
 
-        out_dn, dt_dn = run_model(dncnn, img_noisy_f, device)
-        out_cv, dt_cv = run_model(converse, img_noisy_f, device)
+        out_dn, dt_dn = run_model(dncnn, img_noisy_f, device, args.dncnn_strength)
+        out_cv, dt_cv = run_model(converse, img_noisy_f, device, args.converse_strength)
         t_dn_all += dt_dn
         t_cv_all += dt_cv
 
@@ -181,13 +199,22 @@ def main():
 
         if idx < args.figures:
             base = os.path.splitext(fname)[0]
-            fig_path = os.path.join(args.out, "{}_sigma{}_triptych.png".format(base, args.sigma))
+            strength_suffix = experiment_suffix(args.dncnn_strength, args.converse_strength)
+            fig_path = os.path.join(
+                args.out, "{}_sigma{}{}_triptych.png".format(base, args.sigma, strength_suffix)
+            )
+            dn_title = "DnCNN  {:.2f} dB".format(rows[-1]["psnr_dncnn"])
+            cv_title = "Converse-DnCNN  {:.2f} dB".format(rows[-1]["psnr_converse"])
+            if args.dncnn_strength != 1.0:
+                dn_title += "  (s={:.2f})".format(args.dncnn_strength)
+            if args.converse_strength != 1.0:
+                cv_title += "  (s={:.2f})".format(args.converse_strength)
             save_triptych(
                 fig_path,
                 [img_noisy_u8, out_dn, out_cv],
                 ["Noisy  {:.2f} dB".format(rows[-1]["psnr_noisy"]),
-                 "DnCNN  {:.2f} dB".format(rows[-1]["psnr_dncnn"]),
-                 "Converse-DnCNN  {:.2f} dB".format(rows[-1]["psnr_converse"])],
+                 dn_title,
+                 cv_title],
                 crop=tuple(args.fig_crop),
             )
             print("      figure -> {}".format(fig_path))
@@ -207,14 +234,21 @@ def main():
         "avg_ms_dncnn": round(t_dn_all / len(rows), 2),
         "avg_ms_converse": round(t_cv_all / len(rows), 2),
         "device": str(device),
+        "dncnn_strength": args.dncnn_strength,
+        "converse_strength": args.converse_strength,
     }
 
-    csv_path = os.path.join(args.out, "{}_sigma{}_metrics.csv".format(args.set, args.sigma))
+    strength_suffix = experiment_suffix(args.dncnn_strength, args.converse_strength)
+    csv_path = os.path.join(args.out, "{}_sigma{}{}_metrics.csv".format(
+        args.set, args.sigma, strength_suffix
+    ))
     with open(csv_path, "w", newline="", encoding="utf-8-sig") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
         w.writeheader()
         w.writerows(rows)
-    json_path = os.path.join(args.out, "{}_sigma{}_summary.json".format(args.set, args.sigma))
+    json_path = os.path.join(args.out, "{}_sigma{}{}_summary.json".format(
+        args.set, args.sigma, strength_suffix
+    ))
     with open(json_path, "w", encoding="utf-8") as fh:
         json.dump(summary, fh, indent=2, ensure_ascii=False)
 
@@ -223,6 +257,9 @@ def main():
         print("  {:<20} {:.4f}".format(k, summary[k]))
     print("  {:.<20} {} / {} ms".format("params dncnn/converse", n_dn, n_cv))
     print("  {:.<20} {:.1f} / {:.1f} ms/img".format("infer time", summary["avg_ms_dncnn"], summary["avg_ms_converse"]))
+    print("  {:.<20} {:.2f} / {:.2f}".format(
+        "correction strength", args.dncnn_strength, args.converse_strength
+    ))
     print("\nCSV     -> {}".format(csv_path))
     print("SUMMARY -> {}".format(json_path))
 
